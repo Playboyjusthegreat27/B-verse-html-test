@@ -22,6 +22,27 @@ jobs:
           repository: Playboyjusthegreat27/B-verse
           ref: v1-release
           path: b-verse
+      - name: Remove case-colliding dialogue JSON duplicate for HTML5
+        working-directory: b-verse
+        run: |
+          # The character name is "Bump", but HTML5 asset IDs are case-sensitive
+          # and the source contains both Bump.json and bump.json with identical data.
+          # Keep the lowercase asset because DialogueBoxPsych retries using that ID.
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+
+          folder = Path("assets/preload/images/dialogue")
+          upper = folder / "Bump.json"
+          lower = folder / "bump.json"
+          if upper.exists() and lower.exists():
+              if json.loads(upper.read_text()) != json.loads(lower.read_text()):
+                  raise SystemExit("Bump.json and bump.json differ; refusing to remove either file")
+              upper.unlink()
+              print("Removed duplicate Bump.json; kept bump.json for HTML5")
+          else:
+              print("No Bump.json/bump.json case collision found")
+          PY
       - name: Setup Haxe
         uses: krdlab/setup-haxe@v1
         with:
